@@ -1,0 +1,42 @@
+name: Validate INT64 ADD
+on:
+  push:
+    branches: [verify-int64-3994]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [style, add, x86]
+    container:
+      image: ghcr.io/tflm-bot/tflm-ci:0.7.1
+    env:
+      WERROR: 1
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          ref: int64-add-3994
+      - name: Run checks
+        shell: bash
+        run: |
+          set -eo pipefail
+          git config --global --add safe.directory "$PWD"
+          git rev-parse HEAD
+          case "${{ matrix.check }}" in
+            style)
+              tensorflow/lite/micro/tools/ci_build/test_code_style.sh --fix
+              git diff --exit-code -- tensorflow/lite/micro/kernels
+              ;;
+            add)
+              make -j4 -f tensorflow/lite/micro/tools/make/Makefile test_add_test
+              ;;
+            x86)
+              cd ..
+              tflite-micro/tensorflow/lite/micro/tools/ci_build/test_x86_default.sh tflite-micro/
+              ;;
+          esac
