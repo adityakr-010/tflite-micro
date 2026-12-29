@@ -1,0 +1,40 @@
+# Adapted from tensorflow/tflite-micro CI workflows (Apache-2.0)
+name: Windows UCRT64 INT64 ADD
+on:
+  push:
+    branches: [verify-int64-3994]
+    paths: [.github/workflows/windows-ucrt64.yml]
+permissions:
+  contents: read
+jobs:
+  makefile:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    name: Windows Makefile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 1f2d05af14839c11d659cfe8de7e6c79b39030dc
+          persist-credentials: false
+      - uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2.33.0
+        with:
+          msystem: UCRT64
+          update: true
+          cache: true
+          install: >-
+            make
+            patch
+            mingw-w64-ucrt-x86_64-gcc
+            git
+            python3
+            mingw-w64-ucrt-x86_64-python-pip
+            mingw-w64-ucrt-x86_64-python-pillow
+            mingw-w64-ucrt-x86_64-python-numpy
+            openssl
+            tar
+            unzip
+            curl
+      - name: Test
+        shell: msys2 {0}
+        run: |
+          tensorflow/lite/micro/tools/ci_build/test_x86_default.sh ./
