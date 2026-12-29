@@ -11,9 +11,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: [style, add, x86]
+        check: [style, add, x86, xtensa-host, cortex-m55]
     container:
-      image: ghcr.io/tflm-bot/tflm-ci:0.7.1
+      image: ${{ matrix.check == 'cortex-m55' && 'ghcr.io/tflm-bot/corstone300:0.2' || 'ghcr.io/tflm-bot/tflm-ci:0.7.1' }}
     env:
       WERROR: 1
     steps:
@@ -33,7 +33,14 @@ jobs:
               git diff --exit-code -- tensorflow/lite/micro/kernels
               ;;
             add)
-              make -j4 -f tensorflow/lite/micro/tools/make/Makefile test_add_test
+              make -j4 -f tensorflow/lite/micro/tools/make/Makefile test_kernel_add_test
+              ;;
+            xtensa-host)
+              cp tensorflow/lite/micro/kernels/{xtensa/add.cc,add.cc}
+              make -j4 -f tensorflow/lite/micro/tools/make/Makefile test_kernel_add_test
+              ;;
+            cortex-m55)
+              make -j4 -f tensorflow/lite/micro/tools/make/Makefile CO_PROCESSOR=ethos_u OPTIMIZED_KERNEL_DIR=cmsis_nn TARGET=cortex_m_corstone_300 TARGET_ARCH=cortex-m55 TOOLCHAIN=gcc test_kernel_add_test
               ;;
             x86)
               cd ..
